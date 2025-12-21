@@ -292,9 +292,6 @@ For more examples, see the `examples/` directory and the [Getting Started Guide]
 │   ├── test_json.c
 │   ├── test_integration.c
 │   └── test_memory_leaks.c  # Memory leak tests
-├── build/                 # Build artifacts (generated)
-├── docs/                  # Documentation
-│   └── (documentation files)
 ├── Makefile               # Build system
 ├── httpserver.pc          # pkg-config file
 ├── third_party_installation.sh  # cJSON installation script
@@ -312,28 +309,7 @@ The project includes comprehensive tests for all features:
 - Integration tests for full request/response cycles
 - Tests verify all acceptance criteria are met
 
-Run unit tests:
+Run unit tests and memory leak tests:
 ```bash
 make test
 ```
-
-### Memory Leak Tests
-
-The project includes comprehensive memory leak tests in `tests/test_memory_leaks.c`. These tests verify proper memory management by exercising all library components:
-
-```bash
-# Build and run tests
-make test
-```
-
-The memory leak tests are included in the standard test suite and verify that all memory is properly allocated and freed. The tests exercise all library components to ensure proper memory management.
-
-## Memory Management
-
-All memory is properly managed:
-- All allocated memory is freed
-- No memory leaks (verified through comprehensive test suite)
-- Graceful error handling for allocation failures
-- Comprehensive memory leak test suite included (`tests/test_memory_leaks.c`)
-
-The library includes comprehensive memory management tests that verify proper allocation and deallocation of all resources.
