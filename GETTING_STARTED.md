@@ -366,34 +366,3 @@ To remove the library:
 ```bash
 sudo make uninstall
 ```
-
-### Building Examples Fails
-
-If examples fail to build, ensure:
-
-1. The library is built: `make all` (in the root directory)
-2. The library is installed system-wide: `sudo make install` (recommended)
-   - OR ensure headers are available in `src/include/` directory for local builds
-3. cJSON is installed: `./third_party_installation.sh`
-4. You're in the correct example directory: `cd examples/<example_name>`
-5. The example's Makefile can find the library (check if pkg-config works: `pkg-config --exists httpserver`)
-
-
-
-## Next Steps
-
-- Explore the [API documentation](Readme.md)
-- Check out the [examples](examples/) directory
-- Read the source code in `src/` for implementation details
-- Run the test suite: `make test`
-
-## Getting Help
-
-If you encounter issues:
-
-1. Check this guide's troubleshooting section
-2. Review the example code
-3. Run the test suite to verify your installation
-4. Check that all dependencies are installed
-
-Happy coding!
