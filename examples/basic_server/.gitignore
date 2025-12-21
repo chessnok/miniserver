@@ -1,0 +1,8 @@
+# Compiled binaries
+basic_server
+*.o
+*.d
+
+# Build artifacts
+*.dSYM/
+

@@ -1,47 +1,336 @@
 [![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/c-Tbil6P)
-# Project Name
 
-Brief project description.
+# HTTP Web-server Library
+
+A lightweight HTTP web-server library for creating simple web servers in C/C++.  
+The library provides a clear and minimal API for starting an HTTP server, defining routes, handling different HTTP methods, and working with request data such as headers, query parameters, and cookies.  
+It also includes JSON serialization/deserialization support (optionally via a third-party library).
 
 ## Features
 
-1. Feature 1
-    - Description
-    - Acceptance criteria
+### 1. Routing and HTTP Methods
+- Static and parameterized routing (e.g. `/user/<int:id>/profile/`)
+- Support for common HTTP methods: `GET`, `POST`, `PUT`, `DELETE`
+- Simple interface for registering handlers for routes
+- Server startup and graceful shutdown
 
-2. Feature 2
-    - Description
-    - Acceptance criteria
+**Acceptance criteria**
+- Ability to define routes with fixed paths and path parameters
+- Correct dispatching of requests based on HTTP method and route
+- Server can be started with a single function call and listens on a given port
 
-3. Feature 3
-    - Description
-    - Acceptance criteria
+---
+
+### 2. Request Data: Headers and Cookies
+- Access to HTTP request headers
+- Parsing and reading cookies from incoming requests
+- Ability to set cookies in responses
+
+**Acceptance criteria**
+- Handlers can read arbitrary headers by name
+- Cookies are parsed into a convenient structure
+- Handlers can add cookies to the HTTP response
+
+---
+
+### 3. Query Parameters and JSON Support
+- Parsing of query parameters from the URL
+- Convenient access to query values inside handlers
+- JSON serialization and deserialization for request/response bodies
+- Optional usage of a third-party JSON library
+
+**Acceptance criteria**
+- Query parameters are correctly parsed and accessible by key
+- JSON request bodies can be deserialized into structures
+- Responses can be serialized to JSON with correct headers
 
 ## Dependencies
 
 - GCC
 - Make
+- (Optional) JSON library (e.g. cJSON / nlohmann/json)
 
-## Build Instructions
+## Code Style
+
+This project follows the **Google C Style Guide**. Key conventions:
+- Function names: `snake_case`
+- Type names: `snake_case_t` suffix
+- Constants: `UPPER_SNAKE_CASE`
+- All public APIs are documented with Doxygen-style comments
+
+## Dependencies
+
+- GCC (C11 or later)
+- Make
+- cJSON library (installed via `third_party_installation.sh`)
+- CMake (for building cJSON, if not already installed)
+
+## Installation
+
+### Quick Install
 
 1. Clone the repository:
 ```bash
-git clone 
-cd project-name
+git clone <repository-url>
+cd examproject1-chessnok
 ```
 
-2. Build the project:
+2. Install cJSON library:
 ```bash
-make
+./third_party_installation.sh
 ```
 
-3. Run tests:
+3. Build the library:
+```bash
+make all
+```
+
+4. Install system-wide (requires sudo):
+```bash
+sudo make install
+```
+
+Or install to a custom prefix:
+```bash
+make install PREFIX=/path/to/prefix
+```
+
+This installs:
+- Headers to `$(PREFIX)/include/httpserver/`
+- Library to `$(PREFIX)/lib/`
+- pkg-config file to `$(PREFIX)/lib/pkgconfig/`
+
+### Uninstallation
+
+To remove the installed library:
+```bash
+sudo make uninstall
+```
+
+## Build Instructions
+
+### Building from Source
+
+Build the static library without installing:
+```bash
+make all
+```
+
+This creates `build/libhttpserver.a` that can be linked with your applications.
+
+### Building Examples
+
+Build all example programs:
+```bash
+make examples
+```
+
+Individual examples are available in the `examples/` directory:
+- `basic_server.c` - Simple server with GET routes
+- `json_api.c` - JSON request/response handling
+- `cookie_demo.c` - Cookie management
+- `query_params.c` - Query parameter parsing
+
+### Clean Build Artifacts
+
+```bash
+make clean
+```
+
+## Usage
+
+### Using the Installed Library
+
+After installation, include the main header:
+
+```c
+#include <httpserver/httpserver.h>
+```
+
+Or include individual headers:
+
+```c
+#include <httpserver/server.h>
+#include <httpserver/request.h>
+#include <httpserver/response.h>
+```
+
+### Linking with Your Project
+
+#### Using pkg-config (Recommended)
+
+```bash
+gcc -o myapp myapp.c $(pkg-config --cflags --libs httpserver)
+```
+
+#### Manual Linking
+
+```bash
+gcc -o myapp myapp.c \
+    -I/usr/local/include/httpserver \
+    -L/usr/local/lib \
+    -lhttpserver \
+    -lcjson
+```
+
+#### Using Makefile
+
+```makefile
+CFLAGS += $(shell pkg-config --cflags httpserver)
+LDFLAGS += $(shell pkg-config --libs httpserver)
+
+myapp: myapp.c
+	$(CC) $(CFLAGS) $< -o $@ $(LDFLAGS)
+```
+
+### Usage Example
+
+```c
+#include <httpserver/httpserver.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+void hello_handler(http_request_t* req, http_response_t* res) {
+    (void)req;
+    http_response_set_status(res, 200);
+    http_response_set_body(res, "Hello, World!\n");
+}
+
+void user_handler(http_request_t* req, http_response_t* res) {
+    const char* id = http_request_get_route_param(req, "id");
+    char body[256];
+    snprintf(body, sizeof(body), "User ID: %s\n", id ? id : "unknown");
+    http_response_set_status(res, 200);
+    http_response_set_body(res, body);
+}
+
+int main(void) {
+    http_server_t* server = http_server_create(8080);
+    if (server == NULL) {
+        fprintf(stderr, "Failed to create server\n");
+        return EXIT_FAILURE;
+    }
+    
+    // Register routes
+    http_server_register_route(server, "GET", "/", hello_handler);
+    http_server_register_route(server, "GET", "/user/<int:id>", user_handler);
+    
+    // Start server (blocks until stopped)
+    http_server_start(server);
+    
+    // Cleanup
+    http_server_destroy(server);
+    return EXIT_SUCCESS;
+}
+```
+
+For more examples, see the `examples/` directory and the [Getting Started Guide](GETTING_STARTED.md).
+
+## Project Structure
+
+```
+.
+├── src/                   # Source files
+│   ├── include/           # Public headers (for installation)
+│   │   └── httpserver/
+│   │       ├── httpserver.h   # Main convenience header
+│   │       ├── server.h       # Server API
+│   │       ├── router.h       # Router API
+│   │       ├── request.h      # Request API
+│   │       ├── response.h     # Response API
+│   │       ├── headers.h      # Headers API
+│   │       ├── cookie.h       # Cookie API
+│   │       ├── query.h        # Query API
+│   │       ├── json_util.h    # JSON API
+│   │       └── http_parser.h  # Parser API
+│   ├── server.c           # Main server implementation
+│   ├── router.c           # Route matching and dispatch
+│   ├── request.c          # HTTP request parsing
+│   ├── response.c         # HTTP response building
+│   ├── headers.c          # HTTP headers management
+│   ├── cookie.c           # Cookie parsing and management
+│   ├── query.c            # Query parameter parsing
+│   ├── json_util.c        # JSON utilities (cJSON wrapper)
+│   ├── http_parser.c      # Low-level HTTP parsing
+│   └── utils.c            # Utility functions
+├── examples/              # Example programs
+│   ├── basic_server.c     # Basic server example
+│   ├── json_api.c         # JSON API example
+│   ├── cookie_demo.c      # Cookie demo
+│   ├── query_params.c     # Query params example
+│   └── simple_server.c    # Simple server (legacy)
+├── tests/                 # Test files
+│   ├── test_server.c
+│   ├── test_router.c
+│   ├── test_request.c
+│   ├── test_cookie.c
+│   ├── test_query.c
+│   ├── test_json.c
+│   ├── test_integration.c
+│   └── test_memory_leaks.c  # Memory leak tests
+├── build/                 # Build artifacts (generated)
+├── docs/                  # Documentation
+│   └── (documentation files)
+├── Makefile               # Build system
+├── httpserver.pc          # pkg-config file
+├── third_party_installation.sh  # cJSON installation script
+├── GETTING_STARTED.md     # Getting started guide
+└── Readme.md              # This file
+```
+
+## Testing
+
+The project includes comprehensive tests for all features:
+
+### Unit Tests
+
+- Unit tests for each component
+- Integration tests for full request/response cycles
+- Tests verify all acceptance criteria are met
+
+Run unit tests:
 ```bash
 make test
 ```
 
-## Usage Examples
+### Memory Leak Tests
 
+Comprehensive memory leak tests using valgrind:
+- Server create/destroy cycles
+- Request/response lifecycle
+- Router with multiple routes
+- Cookie and header management
+- Query parameter parsing
+- JSON operations
+- Complete request/response cycles
+
+Run memory leak tests:
 ```bash
-./program_name [arguments]
+make test-memory
 ```
+
+**Note:** Requires valgrind to be installed:
+```bash
+# Ubuntu/Debian
+sudo apt-get install valgrind
+
+# Fedora/RHEL
+sudo dnf install valgrind
+```
+
+### Run All Tests
+
+Run both unit tests and memory leak tests:
+```bash
+make test-all
+```
+
+## Memory Management
+
+All memory is properly managed:
+- All allocated memory is freed
+- No memory leaks (verified with valgrind)
+- Graceful error handling for allocation failures
+- Comprehensive memory leak test suite included
+
+The library has been tested extensively with valgrind to ensure no memory leaks occur during normal operation.

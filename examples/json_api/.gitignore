@@ -1,0 +1,8 @@
+# Compiled binaries
+json_api
+*.o
+*.d
+
+# Build artifacts
+*.dSYM/
+

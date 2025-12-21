@@ -1,0 +1,11 @@
+prefix=/usr/local
+exec_prefix=${prefix}
+libdir=${exec_prefix}/lib
+includedir=${prefix}/include
+
+Name: httpserver
+Description: A lightweight HTTP web-server library for C
+Version: 1.0.0
+Libs: -L${libdir} -lhttpserver -lcjson
+Cflags: -I${includedir}/httpserver
+

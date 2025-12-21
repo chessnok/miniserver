@@ -1,0 +1,8 @@
+# Compiled binaries
+cookie_demo
+*.o
+*.d
+
+# Build artifacts
+*.dSYM/
+

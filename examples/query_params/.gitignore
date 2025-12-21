@@ -1,0 +1,8 @@
+# Compiled binaries
+query_params
+*.o
+*.d
+
+# Build artifacts
+*.dSYM/
+
