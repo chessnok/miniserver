@@ -5,12 +5,11 @@
 
 #include <arpa/inet.h>
 #include <assert.h>
+#include <httpserver/server.h>
 #include <netinet/in.h>
 #include <stdio.h>
 #include <sys/socket.h>
 #include <unistd.h>
-
-#include <httpserver/server.h>
 
 static void test_handler(http_request_t* req, http_response_t* res) {
   (void)req;

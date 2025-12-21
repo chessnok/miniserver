@@ -4,11 +4,10 @@
  */
 
 #include <assert.h>
+#include <httpserver/cookie.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-#include <httpserver/cookie.h>
 
 static void test_cookies_parse_simple(void) {
   cookies_t* cookies = cookies_parse("session=abc123; user=john");

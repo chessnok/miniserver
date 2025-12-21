@@ -4,11 +4,10 @@
  */
 
 #include <assert.h>
+#include <httpserver/json_util.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-#include <httpserver/json_util.h>
 
 static void test_json_parse_and_stringify(void) {
   const char* json_str = "{\"name\":\"John\",\"age\":30}";

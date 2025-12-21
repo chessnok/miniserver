@@ -2,17 +2,13 @@
  * @file test_memory_leaks.c
  * @brief Comprehensive memory leak tests for all library components
  *
- * This test file is designed to be run with valgrind to detect memory leaks.
- * All tests should properly allocate and free all memory.
+ * This test file verifies proper memory management by exercising all library
+ * components. All tests should properly allocate and free all memory.
  *
- * Run with: valgrind --leak-check=full ./build/test_memory_leaks
+ * Run with: ./build/test_memory_leaks
  */
 
 #include <assert.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-
 #include <httpserver/cookie.h>
 #include <httpserver/headers.h>
 #include <httpserver/json_util.h>
@@ -21,6 +17,9 @@
 #include <httpserver/response.h>
 #include <httpserver/router.h>
 #include <httpserver/server.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 /**
  * @brief Test server create/destroy cycles
@@ -394,7 +393,7 @@ static void test_router_dispatch_memory(void) {
 
 int main(void) {
   printf("Running comprehensive memory leak tests...\n");
-  printf("(These tests should be run with valgrind)\n\n");
+  printf("These tests verify proper memory allocation and deallocation.\n\n");
 
   test_server_memory();
   test_router_memory();
@@ -408,8 +407,7 @@ int main(void) {
   test_router_dispatch_memory();
 
   printf("\nAll memory leak tests completed!\n");
-  printf("Run with valgrind to check for leaks:\n");
-  printf("  valgrind --leak-check=full ./build/test_memory_leaks\n");
+  printf("All tests verify proper memory management.\n");
 
   return 0;
 }

@@ -4,13 +4,12 @@
  */
 
 #include <assert.h>
+#include <httpserver/headers.h>
+#include <httpserver/request.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/socket.h>
 #include <unistd.h>
-
-#include <httpserver/headers.h>
-#include <httpserver/request.h>
 
 static void test_request_create(void) {
   http_request_t* req = http_request_create();

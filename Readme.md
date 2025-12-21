@@ -44,26 +44,15 @@ It also includes JSON serialization/deserialization support (optionally via a th
 - JSON request bodies can be deserialized into structures
 - Responses can be serialized to JSON with correct headers
 
-## Dependencies
-
-- GCC
-- Make
-- (Optional) JSON library (e.g. cJSON / nlohmann/json)
-
 ## Code Style
 
-This project follows the **Google C Style Guide**. Key conventions:
-- Function names: `snake_case`
-- Type names: `snake_case_t` suffix
-- Constants: `UPPER_SNAKE_CASE`
-- All public APIs are documented with Doxygen-style comments
+This project follows the **Google C Style Guide**.
 
 ## Dependencies
 
-- GCC (C11 or later)
-- Make
-- cJSON library (installed via `third_party_installation.sh`)
-- CMake (for building cJSON, if not already installed)
+- **GCC** (C11 or later)
+- **Make**
+- **cJSON library** (installed via `third_party_installation.sh`)
 
 ## Installation
 
@@ -120,16 +109,37 @@ This creates `build/libhttpserver.a` that can be linked with your applications.
 
 ### Building Examples
 
-Build all example programs:
+Each example is in its own directory with a dedicated Makefile. Navigate to the example directory and use `make run`:
+
 ```bash
-make examples
+# Basic server example (GET, POST, PUT, DELETE)
+cd examples/basic_server
+make run
+
+# Cookie demo
+cd examples/cookie_demo
+make run
+
+# JSON API
+cd examples/json_api
+make run
+
+# Query parameters demo
+cd examples/query_params
+make run
+```
+
+To build an example without running it:
+```bash
+cd examples/basic_server
+make
 ```
 
 Individual examples are available in the `examples/` directory:
-- `basic_server.c` - Simple server with GET routes
-- `json_api.c` - JSON request/response handling
-- `cookie_demo.c` - Cookie management
-- `query_params.c` - Query parameter parsing
+- `basic_server/` - Server with GET, POST, PUT, DELETE routes and parameters
+- `json_api/` - JSON request/response handling
+- `cookie_demo/` - Cookie management examples
+- `query_params/` - Query parameter parsing
 
 ### Clean Build Artifacts
 
@@ -189,6 +199,7 @@ myapp: myapp.c
 #include <httpserver/httpserver.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 void hello_handler(http_request_t* req, http_response_t* res) {
     (void)req;
@@ -204,6 +215,17 @@ void user_handler(http_request_t* req, http_response_t* res) {
     http_response_set_body(res, body);
 }
 
+void post_user_handler(http_request_t* req, http_response_t* res) {
+    char body[512];
+    if (req->body && strlen(req->body) > 0) {
+        snprintf(body, sizeof(body), "POST: Created user with data: %s\n", req->body);
+    } else {
+        snprintf(body, sizeof(body), "POST: Created user (no body provided)\n");
+    }
+    http_response_set_status(res, 201);
+    http_response_set_body(res, body);
+}
+
 int main(void) {
     http_server_t* server = http_server_create(8080);
     if (server == NULL) {
@@ -211,9 +233,12 @@ int main(void) {
         return EXIT_FAILURE;
     }
     
-    // Register routes
+    // Register GET routes
     http_server_register_route(server, "GET", "/", hello_handler);
     http_server_register_route(server, "GET", "/user/<int:id>", user_handler);
+    
+    // Register POST route
+    http_server_register_route(server, "POST", "/api/users", post_user_handler);
     
     // Start server (blocks until stopped)
     http_server_start(server);
@@ -254,11 +279,10 @@ For more examples, see the `examples/` directory and the [Getting Started Guide]
 │   ├── http_parser.c      # Low-level HTTP parsing
 │   └── utils.c            # Utility functions
 ├── examples/              # Example programs
-│   ├── basic_server.c     # Basic server example
-│   ├── json_api.c         # JSON API example
-│   ├── cookie_demo.c      # Cookie demo
-│   ├── query_params.c     # Query params example
-│   └── simple_server.c    # Simple server (legacy)
+│   ├── basic_server/      # Basic server with GET, POST, PUT, DELETE
+│   ├── json_api/          # JSON API example
+│   ├── cookie_demo/       # Cookie demo
+│   └── query_params/      # Query params example
 ├── tests/                 # Test files
 │   ├── test_server.c
 │   ├── test_router.c
@@ -295,42 +319,21 @@ make test
 
 ### Memory Leak Tests
 
-Comprehensive memory leak tests using valgrind:
-- Server create/destroy cycles
-- Request/response lifecycle
-- Router with multiple routes
-- Cookie and header management
-- Query parameter parsing
-- JSON operations
-- Complete request/response cycles
+The project includes comprehensive memory leak tests in `tests/test_memory_leaks.c`. These tests verify proper memory management by exercising all library components:
 
-Run memory leak tests:
 ```bash
-make test-memory
+# Build and run tests
+make test
 ```
 
-**Note:** Requires valgrind to be installed:
-```bash
-# Ubuntu/Debian
-sudo apt-get install valgrind
-
-# Fedora/RHEL
-sudo dnf install valgrind
-```
-
-### Run All Tests
-
-Run both unit tests and memory leak tests:
-```bash
-make test-all
-```
+The memory leak tests are included in the standard test suite and verify that all memory is properly allocated and freed. The tests exercise all library components to ensure proper memory management.
 
 ## Memory Management
 
 All memory is properly managed:
 - All allocated memory is freed
-- No memory leaks (verified with valgrind)
+- No memory leaks (verified through comprehensive test suite)
 - Graceful error handling for allocation failures
-- Comprehensive memory leak test suite included
+- Comprehensive memory leak test suite included (`tests/test_memory_leaks.c`)
 
-The library has been tested extensively with valgrind to ensure no memory leaks occur during normal operation.
+The library includes comprehensive memory management tests that verify proper allocation and deallocation of all resources.

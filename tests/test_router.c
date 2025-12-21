@@ -5,13 +5,12 @@
 
 #define _POSIX_C_SOURCE 200809L
 #include <assert.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-
 #include <httpserver/request.h>
 #include <httpserver/response.h>
 #include <httpserver/router.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 static int handler_called = 0;
 static char* last_path = NULL;

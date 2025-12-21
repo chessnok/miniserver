@@ -6,17 +6,16 @@
 #define _POSIX_C_SOURCE 200809L
 #include <arpa/inet.h>
 #include <assert.h>
+#include <httpserver/json_util.h>
+#include <httpserver/request.h>
+#include <httpserver/response.h>
+#include <httpserver/server.h>
 #include <netinet/in.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
 #include <unistd.h>
-
-#include <httpserver/json_util.h>
-#include <httpserver/request.h>
-#include <httpserver/response.h>
-#include <httpserver/server.h>
 
 static void json_handler(http_request_t* req, http_response_t* res) {
   // Test JSON parsing from request body

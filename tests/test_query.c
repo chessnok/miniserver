@@ -4,10 +4,9 @@
  */
 
 #include <assert.h>
+#include <httpserver/query.h>
 #include <stdio.h>
 #include <string.h>
-
-#include <httpserver/query.h>
 
 static void test_query_params_parse_simple(void) {
   query_params_t* params = query_params_parse("key1=value1&key2=value2");
