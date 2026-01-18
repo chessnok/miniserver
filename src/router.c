@@ -20,8 +20,22 @@ static int is_parameterized_pattern(const char* pattern) {
 }
 
 static int match_route_pattern(const char* pattern, const char* path,
-                               http_request_t* req) {
+                               http_request_t* req, int is_prefix) {
   if (pattern == NULL || path == NULL) {
+    return 0;
+  }
+
+  // Prefix match (for reverse proxy)
+  if (is_prefix) {
+    size_t pattern_len = strlen(pattern);
+    // Check if path starts with pattern
+    if (strncmp(path, pattern, pattern_len) == 0) {
+      // Also check that it's a complete segment match
+      // (path should be exactly pattern or path[pattern_len] should be '/' or '\0')
+      if (path[pattern_len] == '\0' || path[pattern_len] == '/') {
+        return 1;
+      }
+    }
     return 0;
   }
 
@@ -129,6 +143,7 @@ int router_register(router_t* router, const char* method, const char* pattern,
   new_route->pattern = string_dup(pattern);
   new_route->handler = handler;
   new_route->is_parameterized = is_parameterized_pattern(pattern);
+  new_route->is_prefix = 0;  // Default: not a prefix route
   new_route->next = NULL;
 
   if (new_route->method == NULL || new_route->pattern == NULL) {
@@ -156,6 +171,45 @@ int router_register(router_t* router, const char* method, const char* pattern,
   return 0;
 }
 
+int router_register_prefix(router_t* router, const char* method,
+                           const char* pattern, route_handler_t handler) {
+  if (router == NULL || method == NULL || pattern == NULL || handler == NULL) {
+    return -1;
+  }
+
+  route_t* new_route = (route_t*)malloc(sizeof(route_t));
+  if (new_route == NULL) {
+    return -1;
+  }
+
+  new_route->method = string_dup(method);
+  new_route->pattern = string_dup(pattern);
+  new_route->handler = handler;
+  new_route->is_parameterized = 0;  // Prefix routes are not parameterized
+  new_route->is_prefix = 1;  // Mark as prefix route
+  new_route->next = NULL;
+
+  if (new_route->method == NULL || new_route->pattern == NULL) {
+    free(new_route->method);
+    free(new_route->pattern);
+    free(new_route);
+    return -1;
+  }
+
+  // Insert prefix routes at the end (after exact and parameterized routes)
+  if (router->routes == NULL) {
+    router->routes = new_route;
+  } else {
+    route_t* current = router->routes;
+    while (current->next != NULL) {
+      current = current->next;
+    }
+    current->next = new_route;
+  }
+
+  return 0;
+}
+
 int router_dispatch(router_t* router, const char* method, const char* path,
                     http_request_t* req, http_response_t* res) {
   if (router == NULL || method == NULL || path == NULL || req == NULL ||
@@ -165,10 +219,14 @@ int router_dispatch(router_t* router, const char* method, const char* path,
 
   route_t* current = router->routes;
   while (current != NULL) {
-    // Check method
-    if (strcasecmp(current->method, method) == 0) {
+    // Check method (allow "*" to match all methods)
+    int method_matches = (strcasecmp(current->method, method) == 0 ||
+                          (current->method != NULL && strcmp(current->method, "*") == 0));
+    
+    if (method_matches) {
       // Try to match pattern
-      if (match_route_pattern(current->pattern, path, req)) {
+      int pattern_matches = match_route_pattern(current->pattern, path, req, current->is_prefix);
+      if (pattern_matches) {
         // Call handler
         current->handler(req, res);
         return 0;

@@ -38,6 +38,7 @@ typedef struct {
   query_params_t* query_params;
   char* body;
   route_params_t* route_params;  // Extracted from route pattern
+  int client_fd;  // Client file descriptor (for file serving, etc.)
 } http_request_t;
 
 /**

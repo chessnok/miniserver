@@ -17,6 +17,7 @@ typedef struct {
   http_headers_t* headers;
   cookies_t* cookies;  // Cookies to set in response
   char* body;
+  int response_sent;  // Flag: 1 if response was already sent (e.g., via sendfile)
 } http_response_t;
 
 /**
@@ -73,5 +74,22 @@ char* http_response_to_string(const http_response_t* res);
  * @param res Response to destroy
  */
 void http_response_destroy(http_response_t* res);
+
+/**
+ * @brief Send file using sendfile() (zero-copy)
+ * @param res HTTP response
+ * @param client_fd Client file descriptor
+ * @param filepath Path to file to send
+ * @return 0 on success, -1 on failure
+ */
+int http_response_send_file(http_response_t* res, int client_fd,
+                            const char* filepath);
+
+/**
+ * @brief Get MIME type based on file extension
+ * @param filepath File path
+ * @return MIME type string (e.g., "text/html"), or "application/octet-stream" if unknown
+ */
+const char* http_response_get_mime_type(const char* filepath);
 
 #endif  // HTTPSERVER_RESPONSE_H

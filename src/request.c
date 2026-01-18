@@ -40,6 +40,7 @@ http_request_t* http_request_create(void) {
   req->cookies = cookies_create();
   req->query_params = query_params_create();
   req->body = NULL;
+  req->client_fd = -1;
   req->route_params = (route_params_t*)malloc(sizeof(route_params_t));
   if (req->route_params == NULL || req->headers == NULL ||
       req->cookies == NULL || req->query_params == NULL) {

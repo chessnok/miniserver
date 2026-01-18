@@ -22,6 +22,7 @@ typedef struct route {
   char* pattern;
   route_handler_t handler;
   int is_parameterized;  // 1 if pattern contains parameters, 0 otherwise
+  int is_prefix;  // 1 if pattern should match as prefix, 0 otherwise
   struct route* next;
 } route_t;
 
@@ -48,6 +49,17 @@ router_t* router_create(void);
  */
 int router_register(router_t* router, const char* method, const char* pattern,
                     route_handler_t handler);
+
+/**
+ * @brief Register a prefix route (matches any path starting with pattern)
+ * @param router Router instance
+ * @param method HTTP method (GET, POST, etc., or "*" for all methods)
+ * @param pattern Route prefix pattern (e.g., "/api")
+ * @param handler Route handler function
+ * @return 0 on success, -1 on failure
+ */
+int router_register_prefix(router_t* router, const char* method,
+                           const char* pattern, route_handler_t handler);
 
 /**
  * @brief Match a route and dispatch handler

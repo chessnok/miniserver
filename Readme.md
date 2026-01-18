@@ -44,6 +44,44 @@ It also includes JSON serialization/deserialization support (optionally via a th
 - JSON request bodies can be deserialized into structures
 - Responses can be serialized to JSON with correct headers
 
+## Part 2 Features
+
+### 4. High-Performance Request Processing (epoll + Worker Pool)
+- **Asynchronous I/O with epoll**: Event-driven I/O model using Linux epoll
+  - Non-blocking accept and read operations
+  - Edge-triggered mode for maximum efficiency
+  - Configurable maximum connections
+  - Backward compatible with blocking I/O mode
+- **Worker Pool for Parallel Processing**: Thread pool for concurrent request handling
+  - Configurable number of worker threads
+  - Thread-safe task queue
+  - Automatic load distribution across workers
+- **Combined Benefits**: Epoll handles I/O events efficiently while worker pool processes requests in parallel
+
+**Acceptance criteria**
+- Server can operate in epoll mode or blocking mode
+- Epoll mode handles multiple concurrent connections efficiently
+- No blocking on I/O operations when epoll is enabled
+- Multiple requests can be processed concurrently via worker pool
+- Worker pool size is configurable via API
+- Thread-safe task submission and processing
+- Proper cleanup on server shutdown
+- Graceful degradation if epoll is not available
+
+---
+
+### 5. Asynchronous File Serving
+- Zero-copy file transmission using sendfile()
+- Direct transfer from kernel page cache to network buffer
+- Automatic Content-Type detection
+- Efficient handling of large files
+
+**Acceptance criteria**
+- Files are served without loading entire content into RAM
+- sendfile() is used for file transmission
+- Content-Type headers are set correctly based on file extension
+- Large files (>100MB) can be served efficiently
+
 ## Code Style
 
 This project follows the **Google C Style Guide**.
@@ -249,6 +287,94 @@ int main(void) {
 }
 ```
 
+### Using Part 2 Features
+
+#### High-Performance Request Processing (epoll + Worker Pool)
+
+```c
+#include <httpserver/httpserver.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+void hello_handler(http_request_t* req, http_response_t* res) {
+    (void)req;
+    http_response_set_status(res, 200);
+    http_response_set_body(res, "Hello, World!\n");
+}
+
+int main(void) {
+    http_server_t* server = http_server_create(8080);
+    if (server == NULL) {
+        fprintf(stderr, "Failed to create server\n");
+        return EXIT_FAILURE;
+    }
+    
+    // Enable epoll mode for async I/O (event-driven, non-blocking)
+    http_server_set_epoll_mode(server, 1);
+    http_server_set_max_connections(server, 1000);
+    
+    // Configure worker pool for parallel request processing
+    http_server_set_worker_pool_size(server, 8);
+    
+    // Register routes
+    http_server_register_route(server, "GET", "/", hello_handler);
+    
+    // Start server (blocks until stopped)
+    // Epoll handles I/O events, worker pool processes requests in parallel
+    http_server_start(server);
+    
+    // Cleanup
+    http_server_destroy(server);
+    return EXIT_SUCCESS;
+}
+```
+
+#### File Serving with sendfile()
+
+```c
+#include <httpserver/httpserver.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+void file_handler(http_request_t* req, http_response_t* res) {
+    // Extract file path from request (e.g., from route parameter or query)
+    // For this example, we use a fixed path
+    const char* filepath = "/path/to/file.html";
+    
+    http_response_set_status(res, 200);
+    
+    // Send file using zero-copy sendfile()
+    // client_fd is available in req->client_fd
+    if (http_response_send_file(res, req->client_fd, filepath) != 0) {
+        // Error sending file, send error response
+        http_response_set_status(res, 500);
+        http_response_set_body(res, "Error serving file");
+    }
+    // Note: http_response_send_file() automatically marks the response as sent,
+    // so no additional response sending is needed
+}
+
+int main(void) {
+    http_server_t* server = http_server_create(8080);
+    if (server == NULL) {
+        fprintf(stderr, "Failed to create server\n");
+        return EXIT_FAILURE;
+    }
+    
+    // Enable async features
+    http_server_set_epoll_mode(server, 1);
+    http_server_set_worker_pool_size(server, 4);
+    
+    http_server_register_route(server, "GET", "/file", file_handler);
+    
+    http_server_start(server);
+    http_server_destroy(server);
+    return EXIT_SUCCESS;
+}
+```
+
+**Note:** The `http_response_send_file()` function uses `sendfile()` for zero-copy file transmission. The client file descriptor is automatically available in `req->client_fd` for all handlers. When `http_response_send_file()` is called, it sends the HTTP headers and file content directly, and marks the response as sent, so no additional response handling is needed.
+
 For more examples, see the `examples/` directory and the [Getting Started Guide](GETTING_STARTED.md).
 
 ## Project Structure
@@ -267,7 +393,8 @@ For more examples, see the `examples/` directory and the [Getting Started Guide]
 │   │       ├── cookie.h       # Cookie API
 │   │       ├── query.h        # Query API
 │   │       ├── json_util.h    # JSON API
-│   │       └── http_parser.h  # Parser API
+│   │       ├── http_parser.h  # Parser API
+│   │       └── worker_pool.h  # Worker pool API
 │   ├── server.c           # Main server implementation
 │   ├── router.c           # Route matching and dispatch
 │   ├── request.c          # HTTP request parsing
@@ -277,6 +404,7 @@ For more examples, see the `examples/` directory and the [Getting Started Guide]
 │   ├── query.c            # Query parameter parsing
 │   ├── json_util.c        # JSON utilities (cJSON wrapper)
 │   ├── http_parser.c      # Low-level HTTP parsing
+│   ├── worker_pool.c      # Worker thread pool implementation
 │   └── utils.c            # Utility functions
 ├── examples/              # Example programs
 │   ├── basic_server/      # Basic server with GET, POST, PUT, DELETE

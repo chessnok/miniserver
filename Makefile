@@ -3,7 +3,7 @@
 
 CC = gcc
 CFLAGS = -Wall -Wextra -g -std=c11 -I./src -I./src/include
-LDFLAGS = -lcjson
+LDFLAGS = -lcjson -lpthread
 
 # Installation directories
 PREFIX ?= /usr/local
